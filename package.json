@@ -26,9 +26,9 @@
   "devDependencies": {
     "@changesets/changelog-github": "1.0.1",
     "@changesets/cli": "3.0.3",
-    "@types/node": "24.19.2",
+    "@types/node": "24.19.4",
     "oxlint": "1.93.0",
-    "oxlint-tsgolint": "7.0.2007",
+    "oxlint-tsgolint": "7.0.2009",
     "typescript": "7.0.2",
     "vite": "8.3.8",
     "vitest": "5.1.1"
