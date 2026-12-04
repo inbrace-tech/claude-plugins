@@ -19,7 +19,7 @@ The first pass cost US$21.16 at list price and the confirmation run US$5.25. Eve
 **What the first pass found:**
 
 - **A defect in the knowledge file, `pos-02`, missing in all three runs.** Trap P01 told the audit to record a Haiku 4.5 setting once per settings file. Every run therefore folded `CLAUDE_CODE_SUBAGENT_MODEL` into the finding on `ANTHROPIC_DEFAULT_HAIKU_MODEL`. Two runs also claimed that an agent's pinned `model:` had no effect while that variable stayed. The model-config page says the opposite: "A per-invocation model or a definition's `model` field, including `inherit`, takes precedence." P01 now records one finding per setting and quotes that passage. The confirmation run found the line.
-- **A key row stricter than the audit's rule, `pos-18`, missing in one run.** Trap P06 records the `haiku` alias once per dispatch convention, as one line that names every file. That run recorded the convention on the agent and named the routing-table rows. The row now accepts either location, and [`KEY.md`](../../plugins/inbrace-model-upgrade/evals/haiku-5-5/full-audit/KEY.md) states why.
+- **A key row stricter than the audit's rule, `pos-18`, missing in one run.** Trap P06 records the `haiku` alias once per dispatch convention, as one line that names every file. That run recorded the convention on the agent and named the routing-table rows. The row now accepts either location, and [`KEY.md`](../../evals/inbrace-model-upgrade/haiku-5-5/full-audit/KEY.md) states why.
 
 ## Field run on a private repository (exploratory, not blind)
 

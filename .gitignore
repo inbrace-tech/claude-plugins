@@ -1,7 +1,11 @@
 node_modules/
 # `pnpm --silent run release:notes <version>` writes here for `gh release create --notes-file`.
 release-notes.md
-# `claude plugin eval` writes each run's report and JSON here; results are summarised in docs/evaluations/.
-plugins/*/evals/results/
+# Each plugin's eval suite lives in evals/<plugin>/, outside the plugin folder, so installs never carry it.
+# `pnpm run eval` copies it into plugins/<plugin>/evals/ for one run and removes the copy afterwards;
+# ignoring the copy keeps one a killed run left from ever being committed into the plugin.
+plugins/*/evals/
+# `pnpm run eval` moves each run's report and JSON here; results are summarised in docs/evaluations/.
+evals/*/results/
 # Claude Code creates worktrees here; https://code.claude.com/docs/en/worktrees: "Add `.claude/worktrees/` to your `.gitignore` so worktree contents don't appear as untracked files in your main checkout."
 .claude/worktrees/
