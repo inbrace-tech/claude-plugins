@@ -159,6 +159,8 @@ claude plugin marketplace add inbrace-tech/claude-plugins#<branch>
 claude --plugin-dir ./plugins/inbrace-model-upgrade
 ```
 
+The audit's regression suite is in [`evals/inbrace-model-upgrade/`](evals/inbrace-model-upgrade/), outside the plugin folder; [`docs/eval-suite.md`](docs/eval-suite.md) says how to run it with `pnpm run eval`.
+
 ## How this relates to Anthropic's `claude-api` skill
 
 Claude Code ships Anthropic's [`claude-api` skill](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/claude-api-skill), and the two cover different ground:
