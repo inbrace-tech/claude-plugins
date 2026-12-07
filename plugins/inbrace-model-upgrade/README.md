@@ -34,7 +34,7 @@ The audit lists and measures the files first, shows a plan with its estimated co
 - **Writes** its working files to `.model-audits/<target>-<date>/` in the audited project, with a `.gitignore` that keeps the folder out of `git status`. It edits project files only after you approve each change.
 - **Sends nothing.** The plugin has no server of its own and collects no data. When a run learns something the audit does not know yet, it offers to draft a generic issue for this repository, with no path, name, code or text from your project, and gives you a link to GitHub's issue form with the draft filled in. Opening the link and submitting the form is yours to do, or not.
 
-It ships no hooks, no MCP servers and no executables. Its two agents, `batch-auditor` and `finding-verifier`, can only read files and return text. The `evals/` folder holds the plugin's regression suite and its sample projects; nothing in it runs when you use the plugin.
+It ships no hooks, no MCP servers and no executables. Its two agents, `batch-auditor` and `finding-verifier`, can only read files and return text. Its regression suite and sample projects live in the repository's `evals/` folder, outside the plugin, so installing it brings none of them.
 
 ## Troubleshooting
 

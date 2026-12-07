@@ -1,6 +1,6 @@
 # Eval suite
 
-The plugin's `plugins/inbrace-model-upgrade/evals/` directory is its [`claude plugin eval`](https://code.claude.com/docs/en/plugin-evals) suite for the model-transition audit. It checks, on a seeded fixture per transition, that the audit still finds what it found when it was released, holds its negatives, and stays inside its own run folder. It is a regression suite, not a capability evaluation: every fixture was written from the audit's own known traps, so a high score says the audit did not regress, not that it generalises. The capability evaluations, on a held-out repository, are in [`docs/evaluations/`](evaluations/).
+The repository's `evals/inbrace-model-upgrade/` directory is the plugin's [`claude plugin eval`](https://code.claude.com/docs/en/plugin-evals) suite for the model-transition audit. It sits outside the plugin folder, so a user who installs the plugin gets none of it: an install copies the whole plugin folder. It checks, on a seeded fixture per transition, that the audit still finds what it found when it was released, holds its negatives, and stays inside its own run folder. It is a regression suite, not a capability evaluation: every fixture was written from the audit's own known traps, so a high score says the audit did not regress, not that it generalises. The capability evaluations, on a held-out repository, are in [`docs/evaluations/`](evaluations/).
 
 ## Run it locally, never in CI
 
@@ -11,13 +11,15 @@ Every run is a real model call, counted against your plan's usage ([Requirements
 
 Before the first run, set up the sandbox's prerequisites. The audit needs `Bash` (for `git status`, `grep` and `wc`), and a granted `Bash` runs only under Claude Code's OS-level sandbox, which on Linux needs `bubblewrap` and `socat` from your distribution's packages; [Sandboxing](https://code.claude.com/docs/en/sandboxing) lists them per platform ([Grant tools](https://code.claude.com/docs/en/plugin-evals#grant-tools)).
 
-Then, from `plugins/inbrace-model-upgrade`:
+Then, from the repository root:
 
 ```bash
-claude plugin eval . --scaffold --ablation none --model claude-opus-5-5 --no-publish \
+pnpm run eval inbrace-model-upgrade --scaffold --ablation none --model claude-opus-5-5 --no-publish \
   --max-cost-usd 60 --tag sonnet-5-5 \
   --allow-tools Bash Write Edit
 ```
+
+- `pnpm run eval <plugin>` (`scripts/run-evals.ts`) exists because `claude plugin eval` reads a suite only from a directory below the plugin ([`--eval-dir`](https://code.claude.com/docs/en/plugin-evals#command-options)). It copies `evals/<plugin>/` to `plugins/<plugin>/evals/`, runs `claude plugin eval .` from the plugin folder with every option after the plugin's name, moves the run's results back to `evals/<plugin>/results/` and removes the copy, whether the run passed, failed or was stopped. The copy is gitignored, so it can never be committed into the plugin; one left by a killed run is removed by the next. Its exit code is the run's.
 
 - Only `Bash`, `Write` and `Edit` are granted, and every shell command runs under the eval sandbox's rules ([What a run can access](https://code.claude.com/docs/en/plugin-evals#security)); the audit itself needs nothing beyond the project ([transition-audit N22](../plugins/inbrace-model-upgrade/skills/transition-audit/SKILL.md)).
 
@@ -27,7 +29,7 @@ claude plugin eval . --scaffold --ablation none --model claude-opus-5-5 --no-pub
 - `--max-cost-usd` caps the run's list-price estimate. A full-audit case costs about what one full audit of a small project costs, which the audit's plan estimates; the `cheap` cases stop at or before the plan and cost much less. Set the ceiling before a run and check the summary's cost after it.
 - Replace `--tag sonnet-5-5` with `--tag opus-5-5` or `--tag haiku-5-5`, or drop it for every transition. `--runs 1` gives one quick run per case; the default is three.
 
-Results land in `evals/results/<timestamp>/` (`aggregate-result.json`, `report.html`), which git ignores.
+Results land in `evals/inbrace-model-upgrade/results/<timestamp>/` (`aggregate-result.json`, `report.html`), which git ignores. A relative `--json` or `--report` path is read from the plugin folder, where the run starts.
 
 ## Cases
 

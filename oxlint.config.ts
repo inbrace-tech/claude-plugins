@@ -61,5 +61,6 @@ export default defineConfig({
   },
 
   // Eval fixtures are audit material: their code is planted with the very defects the audit must find.
-  ignorePatterns: ["node_modules/**", "plugins/*/evals/**"],
+  // They live in evals/; plugins/*/evals/ is the copy `pnpm run eval` makes for one run.
+  ignorePatterns: ["node_modules/**", "evals/**", "plugins/*/evals/**"],
 });
