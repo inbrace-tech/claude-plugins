@@ -1,6 +1,18 @@
 // Tests for release-tag's pure rules, with strings (`pnpm test`).
 
-import { expectedTags, lsRemoteTags, planTags, releaseTag, signedTagEnv, unsignedRemedy } from "./release-tag.logic.ts";
+import {
+  branchesToMove,
+  branchRemedy,
+  expectedTags,
+  lsRemoteHeads,
+  lsRemoteTags,
+  planTags,
+  releaseTag,
+  signedTagEnv,
+  stableBranch,
+  tagPlugin,
+  unsignedRemedy,
+} from "./release-tag.logic.ts";
 
 describe("release-tag rules", () => {
   describe("signedTagEnv", () => {
@@ -60,5 +72,46 @@ describe("release-tag rules", () => {
     expect(unsignedRemedy("p@1.0.0")).toBe(
       "p@1.0.0 is on origin but not a signed tag: delete it (`git push origin :refs/tags/p@1.0.0` and `git tag --delete p@1.0.0`), then run `pnpm run release` again",
     );
+  });
+
+  describe("stable branches", () => {
+    it("names the plugin of a tag, a scoped one included", () => {
+      expect(tagPlugin("inbrace-model-upgrade@0.9.3")).toBe("inbrace-model-upgrade");
+      expect(tagPlugin("@scope/p@1.0.0")).toBe("@scope/p");
+    });
+
+    it("puts each plugin's branch under stable/", () => {
+      expect(stableBranch("inbrace-model-upgrade")).toBe("stable/inbrace-model-upgrade");
+    });
+
+    it("reads branches from ls-remote --heads and ignores other refs", () => {
+      const heads = lsRemoteHeads("a1\trefs/heads/main\nb2\trefs/heads/stable/p\nc3\trefs/tags/p@1.0.0\n\n");
+      expect([...heads]).toEqual([
+        ["main", "a1"],
+        ["stable/p", "b2"],
+      ]);
+    });
+
+    it("moves a branch that is missing or elsewhere, and leaves one already at its commit", () => {
+      const targets = [
+        { branch: "stable/a", commit: "1" },
+        { branch: "stable/b", commit: "2" },
+        { branch: "stable/c", commit: "3" },
+      ];
+      const remote = new Map([
+        ["stable/a", "1"],
+        ["stable/b", "0"],
+      ]);
+      expect(branchesToMove(targets, remote)).toEqual([
+        { branch: "stable/b", commit: "2" },
+        { branch: "stable/c", commit: "3" },
+      ]);
+    });
+
+    it("explains a refused move without suggesting a force push", () => {
+      const remedy = branchRemedy(["stable/p"]);
+      expect(remedy).toMatch(/origin refused to move stable\/p/);
+      expect(remedy).not.toMatch(/--force/);
+    });
   });
 });

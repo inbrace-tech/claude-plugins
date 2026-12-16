@@ -17,6 +17,7 @@ interface Fixture {
   git: (...args: string[]) => string;
   release: (...args: string[]) => SpawnSyncReturns<string>;
   remoteTags: () => string;
+  remoteHeads: () => string;
 }
 
 /** A repository with plugin `p` at 1.0.0 pushed to a bare origin, and a git config that signs tags with a fresh SSH key. */
@@ -66,20 +67,58 @@ function fixture(onTestFinished: (fn: () => void) => void): Fixture {
     git,
     release: (...args: string[]) => spawnSync(process.execPath, [script, ...args], { cwd: work, env, encoding: "utf8" }),
     remoteTags: () => gitIn(work, "ls-remote", "--tags", "origin"),
+    remoteHeads: () => gitIn(work, "ls-remote", "--heads", "origin"),
   };
 }
 
 describe("release-tag, end to end", () => {
-  it("creates, verifies and pushes the expected tag, then has nothing to do", { timeout: 60_000 }, ({ onTestFinished }) => {
+  it("creates, verifies and pushes the expected tag and moves stable/p to it, then has nothing to do", { timeout: 60_000 }, ({ onTestFinished }) => {
     const f = fixture(onTestFinished);
+    const head = f.git("rev-parse", "HEAD").trim();
     const first = f.release();
     expect(first.status, `release-tag failed:\n${first.stdout}\n${first.stderr}`).toBe(0);
     expect(first.stdout).toMatch(/pushed p@1\.0\.0/);
+    expect(first.stdout).toMatch(/moved stable\/p to [0-9a-f]{7}/);
     expect(f.remoteTags()).toMatch(/refs\/tags\/p@1\.0\.0\n/);
+    expect(f.remoteHeads()).toContain(`${head}\trefs/heads/stable/p\n`);
 
     const second = f.release();
     expect(second.status, `second release-tag failed:\n${second.stderr}`).toBe(0);
-    expect(second.stdout).toMatch(/every expected tag is on origin and signed \(p@1\.0\.0\); nothing to do/);
+    expect(second.stdout).toMatch(/every expected tag is on origin and signed \(p@1\.0\.0\), and every stable branch points at it; nothing to do/);
+  });
+
+  it("moves stable/p forward to the next release and never to unreleased work on main", { timeout: 60_000 }, ({ onTestFinished }) => {
+    const f = fixture(onTestFinished);
+    expect(f.release().status).toBe(0);
+    const released = f.git("rev-parse", "HEAD").trim();
+
+    // Unreleased work on main: the tag stays, so the branch stays.
+    writeFileSync(join(f.work, "plugins", "p", "README.md"), "unreleased\n");
+    f.git("add", ".");
+    f.git("commit", "--quiet", "--message", "unreleased");
+    f.git("push", "--quiet", "origin", "main");
+    expect(f.release().status).toBe(0);
+    expect(f.remoteHeads()).toContain(`${released}\trefs/heads/stable/p\n`);
+
+    // The next version: the branch fast-forwards to its tag.
+    writeFileSync(join(f.work, "plugins", "p", "package.json"), JSON.stringify({ name: "p", version: "1.1.0", private: true }));
+    writeFileSync(join(f.work, "plugins", "p", ".claude-plugin", "plugin.json"), '{\n  "name": "p",\n  "version": "1.1.0"\n}\n');
+    f.git("commit", "--quiet", "--all", "--message", "version 1.1.0");
+    f.git("push", "--quiet", "origin", "main");
+    const next = f.release();
+    expect(next.status, `release-tag failed:\n${next.stdout}\n${next.stderr}`).toBe(0);
+    expect(f.remoteHeads()).toContain(`${f.git("rev-parse", "HEAD").trim()}\trefs/heads/stable/p\n`);
+  });
+
+  it("refuses to move stable/p back from a commit ahead of its tag, with the remedy", { timeout: 60_000 }, ({ onTestFinished }) => {
+    const f = fixture(onTestFinished);
+    f.git("commit", "--quiet", "--allow-empty", "--message", "ahead");
+    f.git("push", "--quiet", "origin", "HEAD:refs/heads/stable/p");
+    f.git("reset", "--quiet", "--hard", "HEAD~1");
+
+    const result = f.release();
+    expect(result.status).toBe(1);
+    expect(result.stderr).toMatch(/origin refused to move stable\/p: git pushes a stable branch only as a fast-forward/);
   });
 
   it("pushes a tag an earlier run created but never pushed, instead of reporting nothing to do", { timeout: 60_000 }, ({ onTestFinished }) => {
