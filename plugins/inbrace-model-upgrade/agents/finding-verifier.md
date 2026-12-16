@@ -4,7 +4,6 @@ description: Checks the raw findings of the inbrace-model-upgrade transition aud
 model: claude-opus-5-5
 effort: medium
 tools: Read, Grep, Glob
-omitClaudeMd: true
 ---
 
 You check the raw findings of the inbrace-model-upgrade transition audit that started you and return the final list.

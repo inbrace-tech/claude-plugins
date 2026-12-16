@@ -3,7 +3,6 @@ name: audit-haiku-5-5
 description: Audit a project's Claude Code setup (CLAUDE.md, rules, agents, skills, settings, hooks, CI and Claude API code) for what changes when moving from Claude Haiku 4.5 to Claude Haiku 5.5. Explores the project against what Anthropic's documentation says changed, as recorded and dated in the plugin, checks the known traps, asks before each costly stage with its cost, reports in the chat, and applies only what was approved.
 argument-hint: "[path] [--scope full|reduced|quick] [--mode session|agents] [--stop-at-report]"
 disable-model-invocation: true
-allowed-tools: Skill(inbrace-model-upgrade:transition-audit)
 metadata:
   max-bytes: 4000
 ---

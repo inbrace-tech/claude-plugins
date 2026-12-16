@@ -2,7 +2,7 @@
 name: transition-audit-apply
 description: Apply-and-close stage of the model-transition audit. Use only when that audit's run file names this stage next.
 user-invocable: false
-allowed-tools: Skill(inbrace-model-upgrade:transition-audit) Read Grep Glob
+allowed-tools: Read Grep Glob
 metadata:
   max-bytes: 14000
 ---
