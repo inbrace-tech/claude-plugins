@@ -4,7 +4,6 @@ description: Classifies the batches of one area for the inbrace-model-upgrade tr
 model: claude-opus-5-5
 effort: medium
 tools: Read, Grep, Glob
-omitClaudeMd: true
 ---
 
 You classify the batches of one area for the inbrace-model-upgrade transition audit that started you.
