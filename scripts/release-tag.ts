@@ -5,15 +5,28 @@
 // clean and no changeset is pending (release-preconditions.logic.ts); then check-version must pass.
 // `changeset git-tag` creates, signed, each tag that is neither here nor on origin. Then, per expected
 // tag: one on origin is fetched and must be annotated and signed; one only here — just created, or
-// left by a run whose push failed — is verified with `git tag -v` and pushed. It reports nothing to do
-// only when every expected tag is on origin.
+// left by a run whose push failed — is verified with `git tag -v` and pushed. Last, each plugin's
+// `stable/<plugin>` branch is moved, fast-forward only, to its tag's commit, so a directory that follows
+// the branch reads released versions only. It reports nothing to do only when every expected tag is on
+// origin and every stable branch already points at its tag.
 // Exit codes: 0 done, 1 refused or a step failed, 2 wrong usage.
 
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { readReleaseState, refusal, releasePreconditions } from "./release-preconditions.logic.ts";
-import { expectedTags, lsRemoteTags, planTags, signedTagEnv, unsignedRemedy } from "./release-tag.logic.ts";
+import {
+  branchesToMove,
+  branchRemedy,
+  expectedTags,
+  lsRemoteHeads,
+  lsRemoteTags,
+  planTags,
+  signedTagEnv,
+  stableBranch,
+  tagPlugin,
+  unsignedRemedy,
+} from "./release-tag.logic.ts";
 
 const syncScript = join(import.meta.dirname, "sync-plugin-version.ts");
 const verifyTagScript = join(import.meta.dirname, "verify-tag-signature.ts");
@@ -64,10 +77,22 @@ for (const name of plan.published) {
   run("git", ["fetch", "--no-tags", "origin", `+refs/tags/${name}:refs/tags/${name}`]);
   run(process.execPath, [verifyTagScript, name], process.env, unsignedRemedy(name));
 }
-if (plan.push.length === 0) {
-  console.log(`release-tag: every expected tag is on origin and signed (${plan.published.join(", ")}); nothing to do`);
-} else {
+if (plan.push.length > 0) {
   for (const name of plan.push) run(process.execPath, [verifyTagScript, name, "--verify-signature"]);
   run("git", ["push", "origin", ...plan.push.map((name) => `refs/tags/${name}`)]);
-  console.log(`release-tag: pushed ${plan.push.join(", ")}; publish a GitHub Release for each with \`pnpm run release:notes\` (CONTRIBUTING.md › Versions)`);
+}
+
+// No --force: git refuses a move that is not a fast-forward, so a stable branch never goes back.
+const targets = expected.tags.map((tag) => ({ branch: stableBranch(tagPlugin(tag)), commit: git(["rev-parse", `refs/tags/${tag}^{commit}`]).trim() }));
+const moves = branchesToMove(targets, lsRemoteHeads(git(["ls-remote", "--heads", "origin"])));
+if (moves.length > 0) {
+  const branches = moves.map(({ branch }) => branch);
+  run("git", ["push", "origin", ...moves.map(({ branch, commit }) => `${commit}:refs/heads/${branch}`)], process.env, branchRemedy(branches));
+}
+
+if (plan.push.length === 0 && moves.length === 0) {
+  console.log(`release-tag: every expected tag is on origin and signed (${plan.published.join(", ")}), and every stable branch points at it; nothing to do`);
+} else {
+  if (plan.push.length > 0) console.log(`release-tag: pushed ${plan.push.join(", ")}; publish a GitHub Release for each with \`pnpm run release:notes\` (CONTRIBUTING.md › Versions)`);
+  if (moves.length > 0) console.log(`release-tag: moved ${moves.map(({ branch, commit }) => `${branch} to ${commit.slice(0, 7)}`).join(", ")}`);
 }

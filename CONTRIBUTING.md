@@ -98,7 +98,7 @@ The maintainer cuts releases:
 
 1. `pnpm run release:version` (`scripts/release-version.ts`) on an up-to-date checkout of `main`. It fetches `origin` and refuses, listing every reason, unless `HEAD` is `origin/main`, the tree is clean and at least one changeset is pending. Changesets then consumes the pending changesets, moves each plugin's version and writes `plugins/<plugin>/CHANGELOG.md`, and the version is copied into `plugin.json`. It needs a GitHub token for the changelog's links, taken from `GITHUB_TOKEN` or else `gh auth token`, and passed only to Changesets' environment.
 2. Branch from there (`git switch -c release/<date>`), commit the diff, open it as the version pull request and merge it.
-3. On the merged `main`, `pnpm run release` (`scripts/release-tag.ts`) fetches `origin` and refuses unless `HEAD` is `origin/main`, the tree is clean, no changeset is pending and `check-version` passes. It creates a signed `<plugin>@<version>` tag for each plugin that has none, then works from each plugin's `package.json`: a tag already on `origin` is fetched and must be annotated and signed, and a tag only in this clone — just created, or left by a run whose push failed — is checked with `pnpm run release:verify-tag <tag> --verify-signature` and pushed. It reports nothing to do only when every expected tag is on `origin`. The Release tag signature workflow then checks each pushed tag carries a signature; when a check fails, delete the tag locally and on `origin` and cut it again.
+3. On the merged `main`, `pnpm run release` (`scripts/release-tag.ts`) fetches `origin` and refuses unless `HEAD` is `origin/main`, the tree is clean, no changeset is pending and `check-version` passes. It creates a signed `<plugin>@<version>` tag for each plugin that has none, then works from each plugin's `package.json`: a tag already on `origin` is fetched and must be annotated and signed, and a tag only in this clone — just created, or left by a run whose push failed — is checked with `pnpm run release:verify-tag <tag> --verify-signature` and pushed. Last, it moves each plugin's `stable/<plugin>` branch to its tag's commit, as a fast-forward only, and fails instead of moving one back. It reports nothing to do only when every expected tag is on `origin` and every stable branch points at it. The Release tag signature workflow then checks each pushed tag carries a signature; when a check fails, delete the tag locally and on `origin` and cut it again.
 4. Publish a GitHub Release for each tag, its notes the version's section of the plugin's `CHANGELOG.md`. Write them to a file, never a pipe, so a missing section stops the release instead of publishing empty notes:
 
    ```bash
@@ -107,6 +107,12 @@ The maintainer cuts releases:
    ```
 
    `release-notes.md` is gitignored. The version is always passed, never read from `package.json`, so running it before the version pull request merges fails instead of printing the previous release.
+
+### Release names
+
+- The tag is `<plugin>@<version>`, such as `inbrace-model-upgrade@0.9.3`: Changesets names a package's tag that way in a repository of several packages, and the format is not configurable. The plugin name keeps one plugin's tags apart from another's.
+- A plugin directory that does not accept `@` in a ref follows the plugin's `stable/<plugin>` branch, such as `stable/inbrace-model-upgrade`. It points only at released commits, so the directory never reads `main`'s unreleased work, and it needs no change from one version to the next.
+- Never point a directory at `main`: between releases `main` carries merged, unreleased changes under the previous version number.
 
 ## Opening a pull request
 

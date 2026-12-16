@@ -81,3 +81,36 @@ export function planTags(expected: readonly string[], remote: ReadonlySet<string
 /** What to do about a tag on origin that is not signed. */
 export const unsignedRemedy = (tag: string): string =>
   `${tag} is on origin but not a signed tag: delete it (\`git push origin :refs/tags/${tag}\` and \`git tag --delete ${tag}\`), then run \`pnpm run release\` again`;
+
+/** The plugin a `<name>@<version>` tag belongs to; a scoped `@scope/name` keeps its leading `@`. */
+export const tagPlugin = (tag: string): string => tag.slice(0, tag.lastIndexOf("@"));
+
+/**
+ * The branch a plugin directory can follow instead of a tag. `pnpm run release` moves it, fast-forward only,
+ * to the commit of the plugin's released tag, so it never carries `main`'s unreleased work.
+ */
+export const stableBranch = (plugin: string): string => `stable/${plugin}`;
+
+/** Branch names and their commits in `git ls-remote --heads` output. */
+export function lsRemoteHeads(output: string): Map<string, string> {
+  const heads = new Map<string, string>();
+  for (const line of output.split("\n")) {
+    const [commit, ref] = line.split("\t").map((part) => part.trim());
+    if (commit !== undefined && commit !== "" && ref?.startsWith("refs/heads/") === true) heads.set(ref.slice("refs/heads/".length), commit);
+  }
+  return heads;
+}
+
+/** A stable branch and the released commit it must point at. */
+export interface BranchTarget {
+  branch: string;
+  commit: string;
+}
+
+/** The targets whose branch is missing on origin or points elsewhere; a branch already at its commit is left alone. */
+export const branchesToMove = (targets: readonly BranchTarget[], remote: ReadonlyMap<string, string>): BranchTarget[] =>
+  targets.filter(({ branch, commit }) => remote.get(branch) !== commit);
+
+/** What to do when origin refuses to move a stable branch. */
+export const branchRemedy = (branches: readonly string[]): string =>
+  `origin refused to move ${branches.join(", ")}: git pushes a stable branch only as a fast-forward, so one on origin is ahead of or diverged from its released tag; look at it with \`git log origin/<branch>\` before changing it by hand`;
