@@ -2,6 +2,12 @@
 
 The plugin was named `claude-config` before 0.4.0 and `inbrace-config` before 0.9.0. Entries before 0.7.0 are condensed; the full notes of each release are on the repository's GitHub Releases page.
 
+## 0.9.4
+
+### Patch Changes
+
+- Meets the plugin directory's policy: skills pre-approve only Read, Grep and Glob, and the agents drop `omitClaudeMd`, so they load the audited project's CLAUDE.md. ([#191](https://github.com/inbrace-tech/claude-plugins/pull/191) by [@ropdias](https://github.com/ropdias))
+
 ## 0.9.3
 
 ### Patch Changes
