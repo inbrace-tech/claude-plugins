@@ -2,6 +2,12 @@
 
 The plugin was named `claude-config` before 0.4.0 and `inbrace-config` before 0.9.0. Entries before 0.7.0 are condensed; the full notes of each release are on the repository's GitHub Releases page.
 
+## 0.9.3
+
+### Patch Changes
+
+- The eval suite moves out of the plugin folder to the repository's `evals/`, so an install no longer carries its test projects. ([#183](https://github.com/inbrace-tech/claude-plugins/pull/183) by [@ropdias](https://github.com/ropdias))
+
 ## 0.9.2
 
 ### Patch Changes
