@@ -2,7 +2,6 @@
 name: transition-audit
 description: Runs the stages of a model-transition audit. Use only when an inbrace-model-upgrade audit command starts it, or to resume one.
 user-invocable: false
-allowed-tools: Skill(inbrace-model-upgrade:transition-audit-plan) Skill(inbrace-model-upgrade:transition-audit-discover) Skill(inbrace-model-upgrade:transition-audit-traps) Skill(inbrace-model-upgrade:transition-audit-report) Skill(inbrace-model-upgrade:transition-audit-apply)
 metadata:
   max-bytes: 14000
 ---
